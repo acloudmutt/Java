@@ -2,7 +2,6 @@
 package com.iotmonitor;
 
 import javafx.application.Application;
-import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -15,26 +14,39 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.stage.Stage;
 
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
-import javafx.util.Duration;
-import java.util.concurrent.ThreadLocalRandom;
-
-
-
 public class MainApp extends Application {
 
-    private TableView<SensorDevice> tableView;
-    private ObservableList<SensorDevice> devices;
+    private TableView<Device> tableView;
+    private ObservableList<Device> devices;
 
     @Override
     public void start(Stage stage) {
 
         System.out.println("Starting IoT Device Monitor");
 
-        //SensorDevice sd = new SensorDevice("PICO-001", "Temperature Sensor");
-        //System.out.println(sd);
+        SensorDevice sd = new SensorDevice("PICO-001", "Temperature Sensor");
+        System.out.println(sd);
 
+
+        /****
+        Label title = new Label("IoT Device Monitor");
+
+        Label status = new Label("Device Status: Disconnected");
+
+        Button connectButton = new Button("Connect");
+
+        connectButton.setOnAction(event -> {
+            status.setText("Device Status: Connected");
+        });
+
+        VBox root = new VBox(15);
+        root.setPadding(new Insets(20));
+        root.getChildren().addAll(
+            title,
+            status,
+            connectButton
+        );
+        ****/
 
         /******/
          BorderPane root = new BorderPane();
@@ -64,27 +76,33 @@ public class MainApp extends Application {
         // CENTER: Main content
         Label deviceInfo = new Label("No device selected");
 
+        /****
+        VBox centerPane = new VBox(deviceInfo);
+        centerPane.setAlignment(Pos.CENTER);
+
+        root.setCenter(centerPane);
+        ****/
+
         // CENTER: TableView
         tableView = new TableView<>();
 
-        TableColumn<SensorDevice, String> nameCol =
+        TableColumn<Device, String> nameCol =
                 new TableColumn<>("Device Name");
 
         nameCol.setCellValueFactory(
                 data -> data.getValue().nameProperty());
         
-        TableColumn<SensorDevice, Double> ipCol =
-                new TableColumn<>("Temperature");
+        TableColumn<Device, String> ipCol =
+                new TableColumn<>("IP Address");
 
         ipCol.setCellValueFactory(
-            data -> data.getValue().temperatureProperty().asObject()
-        );
+                data -> data.getValue().ipAddressProperty());
 
-        TableColumn<SensorDevice, Boolean> statusCol =
+        TableColumn<Device, String> statusCol =
                 new TableColumn<>("Status");
 
         statusCol.setCellValueFactory(
-        data -> data.getValue().connectedProperty());
+                data -> data.getValue().statusProperty());
 
         tableView.getColumns().addAll(
                 nameCol, ipCol, statusCol);
@@ -95,22 +113,19 @@ public class MainApp extends Application {
         // Create device data
         devices = FXCollections.observableArrayList();
 
-        
-        devices.add(new SensorDevice(
-                "PICO-001", "Sensor 1"));
+        devices.add(new Device(
+                "Sensor 1", "192.168.1.10", "Online"));
 
-        devices.add(new SensorDevice(
-                "PICO-002", "Sensor 2"));
+        devices.add(new Device(
+                "Sensor 2", "192.168.1.11", "Offline"));
 
-        devices.add(new SensorDevice(
-                "PICO-003", "Sensor 3"));
+        devices.add(new Device(
+                "Sensor 3", "192.168.1.12", "Online"));
 
         tableView.setItems(devices);
 
+
         root.setCenter(tableView);
-        
-         // Begin updating temperatures
-        startTemperatureSimulation(devices, tableView);
 
 
         // RIGHT: Device details
@@ -144,19 +159,23 @@ public class MainApp extends Application {
         });
 
         settingsButton.setOnAction(e -> {
-            SensorDevice selected =
-                tableView.getSelectionModel().getSelectedItem();
+            deviceInfo.setText("Settings selected");
+            status.setText("Status: Settings");
 
+            //devices.get(0).setStatusProperty("HELLO");
+            Device selected = devices.get(0);
+            
             if (selected != null) {
-                selected.setConnected(!selected.isConnected());
+                String newStatus =
+                    selected.getStatus().equals("Online")
+                        ? "Offline" : "Online";
 
-                status.setText(
-                    "Status: " + selected.getDeviceId() +
-                    (selected.isConnected() ? " connected" : " disconnected")
-                );
+                selected.setStatusProperty(newStatus);
             }
+
+            tableView.refresh();
         });
-        /******/
+         /******/
 
         //Scene scene = new Scene(root, 450, 300);
         Scene scene = new Scene(root, 700, 400);
@@ -164,63 +183,9 @@ public class MainApp extends Application {
         stage.setTitle("IoT Device Monitor");
         stage.setScene(scene);
         stage.show();
-        
     }
-
-    private Timeline temperatureTimeline;
-
-private void startTemperatureSimulation(
-        ObservableList<SensorDevice> devices,
-        TableView<SensorDevice> deviceTable) {
-
-    temperatureTimeline = new Timeline(
-        new KeyFrame(Duration.seconds(2), event -> {
-
-            for (SensorDevice device : devices) {
-
-                if (device.isConnected()) {
-
-                    // Generate temperature between 15 and 30 C
-                    double temperature =
-                        ThreadLocalRandom.current()
-                            .nextDouble(15.0, 30.0);
-
-                    device.setTemperature(temperature);
-
-                    System.out.printf(
-                        "Device: %s, Temperature: %.2f C%n",
-                        device.getDeviceId(),
-                        temperature
-                    );
-                }
-            }
-
-            // Refresh TableView to display new values
-            deviceTable.refresh();
-        })
-    );
-
-    // Repeat indefinitely
-    temperatureTimeline.setCycleCount(
-        Timeline.INDEFINITE
-    );
-
-    // Start the simulation
-    temperatureTimeline.play();
-}
-
-   @Override
-     public void stop() {
-
-       if (temperatureTimeline != null) {
-             temperatureTimeline.stop();
-       }
-
-       System.out.println("Temperature simulation stopped");
-     }
 
     public static void main(String[] args) {
         launch(args);
     }
-
 }
